@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12305e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Flugvorbereitung C182</title>
+<meta name="claude:search" content="Flugvorbereitungsrechner für eine Cessna 182: Treibstoffplanung, Weight and Balance mit Schwerpunkt-Envelope, Wind-Komponenten sowie Druck- und Dichtehöhe. Man trägt Flugzeit, Tankinhalt, Beladung und Platzdaten ein und sieht sofort Tankmenge, Massen, Schwerpunkt und Warnungen. Blaues Kopfband mit großen Kennzahlen, weiße Karten und orange Akzente, passend zum Flugbuch.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0c1420);--card:light-dark(#fff,#132033);--ink:light-dark(#0f1b2d,#e8eef7);--mute:light-dark(#5b6878,#93a3b8);--line:light-dark(#dde3eb,#24344a);--band:light-dark(#12305e,#0f2a52);--blue:light-dark(#1d4ed8,#6ea0ff);--tint:light-dark(#dbe6fb,#1a3358);--acc:#f97316;--ok:light-dark(#15803d,#4ade80);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#b91c1c,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;letter-spacing:.01em;line-height:1.05;margin:0}
+h2{font-size:26px;line-height:1.1;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.num{font-variant-numeric:tabular-nums}
+a{color:var(--blue);font-weight:600}nav a{font-weight:400}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 0 32px}
+header .top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:48px}
+header p{color:#b8c9e6;margin:4px 0 0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+header button:not(.pri){background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+nav{display:flex;gap:6px;margin-top:24px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:8px;background:rgba(255,255,255,.08)}
+nav a:hover{background:rgba(255,255,255,.16)}
+nav a[aria-current]{background:#fff;color:var(--band);font-weight:600}
+#hReg{white-space:nowrap}
+@media(max-width:640px){header h1{font-size:32px}}
+</style>
+<header><div class="wrap">
+  <div class="top">
+    <div><h1>Flugvorbereitung <span id="hReg">D-EDBX</span></h1><p>Cessna 182 · Treibstoff, Weight &amp; Balance, Wind und Dichtehöhe</p></div>
+  </div>
+  <nav id="nav"><a href="#planung" data-v="planung">Planung</a><a href="#treibstoff" data-v="treibstoff">Treibstoff</a><a href="#wb" data-v="wb">Weight &amp; Balance</a><a href="#platz" data-v="platz">Platz &amp; Wind</a><a href="#einstellungen" data-v="einstellungen">Einstellungen</a></nav>
+</div></header>
+
+<style>
+main.wrap[hidden]{display:none}main.wrap{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;padding-block:24px 48px}
+@media(max-width:900px){main.wrap{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 16px;padding:14px 16px 8px}
+.sec{transition:background-color .2s,border-color .2s}
+.sec.ok{background:color-mix(in srgb,var(--ok) 9%,var(--card));border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.sec.warn{background:color-mix(in srgb,var(--warn) 12%,var(--card));border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.sec.bad{background:color-mix(in srgb,var(--bad) 10%,var(--card));border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.sec .fst{display:flex;gap:8px;align-items:baseline;margin:4px 0 8px;font-size:15px;font-weight:600}
+.sec.ok .fst{color:var(--ok)}.sec.warn .fst{color:var(--warn)}.sec.bad .fst{color:var(--bad)}
+.sec .fst ul{margin:0;padding:0;list-style:none}
+legend{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;font-size:20px;padding:0 6px;color:var(--ink)}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 112px 44px;align-items:center;gap:8px;margin-bottom:8px}
+.f label{font-size:15px}
+.f small{font-size:13px;color:var(--mute)}
+.f input,.f select{width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px;text-align:right}
+.f select{text-align:left}
+.f.wide{grid-template-columns:minmax(0,1fr) 160px 0}
+details summary{cursor:pointer;font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;font-size:20px;color:var(--ink);min-height:44px;display:flex;align-items:center}
+textarea{width:100%;min-height:70px;font:14px/1.4 Barlow,sans-serif;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:4px 0 10px}
+.upl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 10px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 10%,transparent);border-left:4px solid var(--acc)}
+.upl h3{grid-column:1/-1;font-size:20px}
+.upl b{display:block;font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}
+.upl span{font-size:14px;color:var(--mute)}
+.upl p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
+</style>
+<main class="wrap">
+<form id="form" autocomplete="off"></form>
+
+<style>
+.res>section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:24px}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.checks li{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--ok) 10%,transparent);border-left:4px solid var(--ok)}
+.checks li.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}.checks li.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.checks li i{font-style:normal;font-weight:800;width:1.2em;flex:none}
+.checks li.ok i{color:var(--ok)}.checks li.bad i{color:var(--bad)}.checks li.warn i{color:var(--warn)}
+svg.env{width:100%;height:360px;display:block}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:14px;color:var(--mute);font-weight:600}
+tr.sum td{font-weight:600;background:color-mix(in srgb,var(--band) 9%,transparent)}
+tr.hl td{color:var(--blue);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.wind{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.wind svg{width:150px;height:150px;flex:none}
+.big{font-size:34px;line-height:1.05}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+footer .wrap{padding-block:16px 30px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px}}
+</style>
+<div class="res">
+  <section><h2>Prüfungen</h2><ul class="checks" id="checks"></ul></section>
+  <section><h2>Schwerpunkt im Envelope</h2><svg id="chart" class="env" role="img" aria-label="Schwerpunkt-Diagramm: Masse über Moment"></svg>
+    <p class="note">Orange: Abflug (TOM) → Landung (LM). Blau: ohne Treibstoff (ZFM). Moment in kg·m.</p></section>
+</div>
+</main>
+
+<style>
+#treibstoff,#wb{padding-block:24px 48px}
+#platz{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;padding-block:24px 48px}
+#platz[hidden]{display:none}
+#platz .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+#platz .box+.box{margin-top:24px}
+@media(max-width:900px){#platz{grid-template-columns:minmax(0,1fr)}}
+#wb .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+#treibstoff .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:24px;align-items:start}
+#treibstoff[hidden]{display:none}
+#treibstoff .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+</style>
+<section class="wrap" id="platz" hidden>
+  <form id="placeForm" autocomplete="off"></form>
+  <div>
+    <div class="box"><h2>Wind</h2><div class="wind" id="wind"></div></div>
+    <div class="box"><h2>Höhen</h2><div class="scroll"><table id="altT"></table></div></div>
+  </div>
+</section>
+<section class="wrap" id="wb" hidden>
+  <div class="box" style="margin-bottom:24px"><h2>Schwerpunkt im Envelope</h2><svg id="chart2" class="env" role="img" aria-label="Schwerpunkt-Diagramm: Masse über Moment"></svg>
+  <p class="note">Orange: Abflug (TOM) → Landung (LM). Blau: ohne Treibstoff (ZFM). Moment in kg·m.</p></div>
+  <div class="box"><h2>Weight &amp; Balance</h2><div class="scroll"><table id="wbT"></table></div>
+  <p class="note">Beladung und Restsprit gibst du unter <a href="#planung">Planung</a> ein, Leermasse und Hebelarme unter <a href="#einstellungen">Einstellungen</a>.</p></div>
+</section>
+<section class="wrap" id="treibstoff" hidden>
+  <div class="fgrid">
+    <div class="box"><h2>Treibstoffplanung</h2><div class="scroll"><table id="fuelT"></table></div></div>
+    <div class="box"><h2>Tanks</h2><div class="scroll"><table id="fuelU"></table></div></div>
+  </div>
+</section>
+
+<style>
+#einstellungen{padding-block:24px 48px}
+#einstellungen h2{margin-bottom:6px}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start;margin-top:16px}
+.sets .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+</style>
+<section class="wrap" id="einstellungen" hidden>
+  <h2>Einstellungen</h2>
+  <p class="note" style="font-size:15px">Werte, die sich selten ändern. Sie gelten für jede Planung und werden auf diesem Gerät gespeichert.</p>
+  <form id="setForm" class="sets" autocomplete="off"></form>
+</section>
+<footer><div class="wrap">Hilfsmittel zur Flugvorbereitung, ersetzt nicht das Flughandbuch (POH) und den aktuellen Wägebericht. Alle Flugzeugdaten bitte vor Gebrauch prüfen. Eingaben werden nur auf diesem Gerät gespeichert.</div></footer>
+
+<script>
+{
+const D={reg:'D-EDBX',ft:120,ff:55,alt:30,res:45,taxi:5,cont:10,dep:'10:00',fl:22,fr:18,mode:'min',man:0,pic:95,cop:40,pl:0,pr:5,ba:0,bb:0,rwy:22,wd:231,ws:7,elev:2807,qnh:1018,oat:26.7,
+em:833,ea:0.959,mtom:1338,cap:299,af:0.94,ar:1.88,aba:2.46,abb:2.92,afu:1.18,dens:0.72,mba:54,mbb:36,xw:15,env:'680/800; 860/1030; 1315/1338; 1650/1338; 980/800'};
+const G=[
+ ['Flug',[['ft','Geplante Flugzeit','min',1],['alt','Alternate','min',1]]],
+ ['Fuelrechner',[['fl','Tank links (PIC)','USG',0.5],['fr','Tank rechts (Copilot)','USG',0.5]]],
+ ['Beladung',[['pic','Pilot (PIC)','kg',1],['cop','Copilot / Passagier vorn','kg',1],['pl','Passagier hinten links','kg',1],['pr','Passagier hinten rechts','kg',1],['ba','Gepäck A','kg',1],['bb','Gepäck B','kg',1]]],
+ ['Platz',[['rwy','Piste','',1],['wd','Windrichtung','°',1],['ws','Windstärke','kt',1],['elev','Platzhöhe','ft',1],['qnh','QNH','hPa',1],['oat','Temperatur','°C',0.1]]]];
+const P=[['ff','Verbrauch','l/h',0.5],['cont','Contingency','%',1],['res','Final Reserve','min',1],['taxi','Taxi Fuel','l',0.5]];
+const A=[['reg','Kennzeichen','',0,'text'],['em','Leermasse','kg',0.1],['ea','Hebelarm Leermasse','m',0.001],['mtom','MTOM','kg',1],['cap','Tankinhalt nutzbar','l',1],['af','Arm Vordersitze','m',0.01],['ar','Arm Rücksitze','m',0.01],['aba','Arm Gepäck A','m',0.01],['abb','Arm Gepäck B','m',0.01],['afu','Arm Treibstoff','m',0.01],['dens','Dichte AvGas','kg/l',0.01],['mba','Max. Gepäck A','kg',1],['mbb','Max. Gepäck B','kg',1],['xw','Max. Seitenwind (demonstriert)','kt',1]];
+const USG=3.785;
+const field=([id,l,u,st,t])=>t==='sel'
+ ?`<div class="f"><label for="${id}">${l}</label><select id="${id}"><option value="min">Minimum Fuel</option><option value="full">Volltanken</option><option value="man">Manuelle Menge</option><option value="none">Nicht tanken</option></select><small></small></div>`
+ :`<div class="f${t==='text'||t==='time'?' wide':''}"><label for="${id}">${l}</label><input id="${id}" type="${t||'number'}" ${t?'':`inputmode="decimal" step="${st}"`}><small>${u}</small></div>`;
+const form=document.getElementById('form');
+form.innerHTML=G.map(([n,fs])=>`<fieldset><legend>${n}</legend>${fs.map(field).join('')}${n==='Fuelrechner'?'<div id="upl" class="upl" aria-live="polite"></div>':''}</fieldset>`).join('')
+ +`<p class="note">Treibstoffplanung und Tanktabelle findest du unter <a href="#treibstoff">Treibstoff</a>, die Massen- und Momententabelle unter <a href="#wb">Weight &amp; Balance</a>, Platzdaten, Wind und Höhen unter <a href="#platz">Platz &amp; Wind</a>, Verbrauch, Reserven, Flugzeugdaten und Envelope unter <a href="#einstellungen">Einstellungen</a>.</p>`;
+const setForm=document.getElementById('setForm');
+setForm.innerHTML=`<fieldset><legend>Vorgaben Flugplanung</legend>${P.map(field).join('')}<p class="note">Verbrauch gilt für Trip, Alternate und Reserve; Contingency als Prozent des Trip Fuel. Taxi Fuel wird vor dem Start abgezogen.</p></fieldset>`
+ +`<fieldset><legend>Flugzeugdaten</legend>${A.map(field).join('')}</fieldset>`
+ +`<fieldset><legend>Envelope</legend><label for="env" style="font-size:15px">Eckpunkte (Moment kg·m / Masse kg)</label><textarea id="env"></textarea><p class="note">Werte aus der Excel-Datei übernommen. Bitte mit POH und Wägebericht abgleichen.</p><div class="act"><a href="#planung" style="color:var(--blue);font-weight:600">Zurück zur Planung</a></div></fieldset>`;
+const ids=Object.keys(D);
+let S={...D};
+try{const s=JSON.parse(localStorage.getItem('c182fp')||'null');if(s)S={...D,...s}}catch(e){}
+const put=()=>ids.forEach(k=>{const el=document.getElementById(k);if(el)el.value=S[k]});
+put();
+const onIn=()=>{ids.forEach(k=>{const el=document.getElementById(k);if(el)S[k]=el.type==='number'?(el.value===''?0:+el.value):el.value});try{localStorage.setItem('c182fp',JSON.stringify(S))}catch(e){}calc()};
+const placeForm=document.getElementById('placeForm');placeForm.append(document.getElementById('rwy').closest('fieldset'));placeForm.addEventListener('input',onIn);placeForm.addEventListener('submit',e=>e.preventDefault());
+form.addEventListener('input',onIn);setForm.addEventListener('input',onIn);setForm.addEventListener('submit',e=>e.preventDefault());
+form.addEventListener('submit',e=>e.preventDefault());
+
+const f=(x,d=0)=>Number.isFinite(x)?x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const dur=m=>Math.floor(m/60)+':'+String(Math.round(m%60)).padStart(2,'0')+' h';
+let R={};
+
+function calc(){
+ const s=S;
+ document.getElementById('hReg').textContent=s.reg||'C182';
+ // Treibstoff
+ const trip=s.ft/60*s.ff,cont=trip*s.cont/100,alt=s.alt/60*s.ff,res=s.res/60*s.ff;
+ const minF=s.taxi+trip+cont+alt+res;
+ const L0=s.fl*USG,R0=s.fr*USG,on=L0+R0;
+ let target=Math.max(minF,on);
+ const over=target>s.cap+0.01; target=Math.min(target,s.cap); target=Math.max(target,on);
+ let need=target-on,uL=0,uR=0;
+ const d=Math.abs(L0-R0),eq=Math.min(need,d); if(L0<R0)uL=eq;else uR=eq; need-=eq; uL+=need/2;uR+=need/2;
+ const ramp=on+uL+uR, toF=ramp-s.taxi, landF=toF-trip;
+ const endur=toF/s.ff*60, extra=(ramp-minF)/s.ff*60;
+ // W&B
+ const items=[['Leermasse',s.em,s.ea],['Pilot',s.pic,s.af],['Copilot / vorn',s.cop,s.af],['Hinten links',s.pl,s.ar],['Hinten rechts',s.pr,s.ar],['Gepäck A',s.ba,s.aba],['Gepäck B',s.bb,s.abb]];
+ const zm=items.reduce((a,i)=>a+i[1],0),zM=items.reduce((a,i)=>a+i[1]*i[2],0);
+ const pt=(fuelL)=>{const m=zm+fuelL*s.dens,M=zM+fuelL*s.dens*s.afu;return{m,M,cg:M/m}};
+ const RMP=pt(ramp),TO=pt(toF),LD=pt(landF),ZF={m:zm,M:zM,cg:zM/zm};
+ const maxFuelMtom=(s.mtom-zm)/s.dens;
+ // Envelope
+ const env=String(s.env).split(/[;\n]+/).map(p=>p.split('/').map(v=>parseFloat(String(v).replace(',','.')))).filter(p=>p.length===2&&p.every(Number.isFinite));
+ const envOk=env.length>=3;
+ const inE=p=>envOk&&inPoly(p.M,p.m,env);
+ // Wind
+ const hdg=s.rwy*10, recip=((s.rwy+18-1)%36)+1;
+ const comp=h=>{const a=(s.wd-h)*Math.PI/180;return{h:Math.cos(a)*s.ws,x:Math.sin(a)*s.ws}};
+ const w1=comp(hdg),w2=comp(recip*10);
+ const best=w1.h>=w2.h?{r:s.rwy,...w1}:{r:recip,...w2};
+ // Höhen
+ const pa=s.elev+(1013.25-s.qnh)*27, isa=15-2*pa/1000, da=pa+120*(s.oat-isa);
+ R={trip,cont,alt,res,minF,on,uL,uR,ramp,toF,landF,endur,extra,RMP,TO,LD,ZF,maxFuelMtom,env,envOk,w1,w2,best,hdg,recip,pa,isa,da,over};
+
+ // Prüfungen
+ const C=[];
+ const add=(st,t)=>C.push([st,t]);
+ add(TO.m<=s.mtom?'ok':'bad',`Abflugmasse ${f(TO.m)} kg ${TO.m<=s.mtom?'≤':'>'} MTOM ${f(s.mtom)} kg (${TO.m<=s.mtom?'Reserve '+f(s.mtom-TO.m)+' kg':'zu schwer um '+f(TO.m-s.mtom)+' kg'})`);
+ if(!envOk)add('bad','Envelope-Eckpunkte ungültig, Schwerpunkt kann nicht geprüft werden');
+ else [['Abflug',TO],['Landung',LD],['ohne Treibstoff',ZF]].forEach(([n,p])=>add(inE(p)?'ok':'bad',`Schwerpunkt ${n}: ${f(p.cg,3)} m ${inE(p)?'innerhalb':'AUSSERHALB'} des Envelopes`));
+ add(ramp+0.01>=minF?'ok':'bad',`Treibstoff an Bord ${f(ramp,1)} l ${ramp+0.01>=minF?'≥':'<'} Minimum Fuel ${f(minF,1)} l`);
+ if(minF>s.cap)add('bad',`Minimum Fuel ${f(minF,1)} l übersteigt den Tankinhalt ${f(s.cap)} l, Flug so nicht durchführbar`);
+
+ if(on>s.cap)add('bad','Eingetragener Tankinhalt ist größer als die Tankkapazität');
+ add(s.ba<=s.mba?'ok':'bad',`Gepäck A ${f(s.ba)} kg (max. ${f(s.mba)} kg)`);
+ add(s.bb<=s.mbb?'ok':'bad',`Gepäck B ${f(s.bb)} kg (max. ${f(s.mbb)} kg)`);
+ const xw=Math.abs(best.x);
+ add(xw<=s.xw?(xw>s.xw*0.8?'warn':'ok'):'bad',`Seitenwind auf Piste ${String(best.r).padStart(2,'0')}: ${f(xw,1)} kt (demonstriert ${f(s.xw)} kt)`);
+ if(best.h<0)add('warn',`Rückenwind auf beiden Pistenrichtungen (${f(-best.h,1)} kt)`);
+ if(da>5000)add('warn',`Dichtehöhe ${f(da)} ft: Startstrecke und Steigleistung verschlechtert`);
+ document.getElementById('checks').innerHTML=C.map(([st,t])=>`<li class="${st}"><i>${st==='ok'?'✓':st==='bad'?'✕':'!'}</i><span>${esc(t)}</span></li>`).join('');
+ // Bereiche einfärben
+ const SEC={ft:[],fl:[],pic:[],rwy:[]};
+ if(minF>s.cap)SEC.ft.push(['bad',`Minimum Fuel ${f(minF,1)} l größer als Tankinhalt ${f(s.cap)} l`]);
+ if(on>s.cap+0.01)SEC.fl.push(['bad',`Restsprit ${f(on,1)} l größer als Tankinhalt ${f(s.cap)} l`]);
+ if(ramp+0.01<minF)SEC.fl.push(['bad',`Minimum Fuel ${f(minF,1)} l nicht erreichbar`]);
+ if(TO.m>s.mtom)SEC.pic.push(['bad',`Abflugmasse ${f(TO.m)} kg, ${f(TO.m-s.mtom)} kg über MTOM`]);
+ if(!envOk)SEC.pic.push(['bad','Envelope-Eckpunkte ungültig']);
+ else [['Abflug',TO],['Landung',LD],['ohne Treibstoff',ZF]].forEach(([n,q])=>{if(!inE(q))SEC.pic.push(['bad',`Schwerpunkt ${n} außerhalb (${f(q.cg,3)} m)`])});
+ if(s.ba>s.mba)SEC.pic.push(['bad',`Gepäck A ${f(s.ba-s.mba)} kg zu viel`]);
+ if(s.bb>s.mbb)SEC.pic.push(['bad',`Gepäck B ${f(s.bb-s.mbb)} kg zu viel`]);
+ if(xw>s.xw)SEC.rwy.push(['bad',`Seitenwind ${f(xw,1)} kt über ${f(s.xw)} kt`]);else if(xw>s.xw*0.8)SEC.rwy.push(['warn',`Seitenwind ${f(xw,1)} kt nahe am Limit`]);
+ if(best.h<0)SEC.rwy.push(['warn',`Rückenwind ${f(-best.h,1)} kt`]);
+ if(da>5000)SEC.rwy.push(['warn',`Dichtehöhe ${f(da)} ft`]);
+ const OKT={ft:'Flug machbar',fl:`Minimum Fuel erreicht, nachtanken ${f(uL+uR,1)} l`,pic:`Masse und Schwerpunkt in Ordnung (Reserve ${f(s.mtom-TO.m)} kg)`,rwy:'Wind und Höhe unkritisch'};
+ Object.entries(SEC).forEach(([id,L])=>{const fs=document.getElementById(id)?.closest('fieldset');if(!fs)return;
+  const st=L.some(x=>x[0]==='bad')?'bad':L.length?'warn':'ok';fs.classList.add('sec');fs.classList.remove('ok','warn','bad');fs.classList.add(st);
+  let d=fs.querySelector('.fst');if(!d){d=document.createElement('div');d.className='fst';d.setAttribute('aria-live','polite');fs.querySelector('legend').after(d)}
+  d.innerHTML=`<i style="font-style:normal">${st==='ok'?'✓':st==='bad'?'✕':'!'}</i>`+(L.length?`<ul>${L.map(x=>`<li>${esc(x[1])}</li>`).join('')}</ul>`:`<span>${esc(OKT[id])}</span>`)});
+
+ // Tanken je Tank
+ document.getElementById('upl').innerHTML=`<h3>Nachtanken</h3><div><b>${f(uL,1)} l</b><span>links · ${f(uL/USG,1)} USG</span></div><div><b>${f(uR,1)} l</b><span>rechts · ${f(uR/USG,1)} USG</span></div><p>Gesamt ${f(uL+uR,1)} l, danach ${f(ramp,1)} l an Bord (Minimum Fuel ${f(minF,1)} l)</p>`;
+
+ // Tabellen
+ const row=(c,cls='')=>`<tr class="${cls}">${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+ document.getElementById('fuelT').innerHTML=`<thead><tr><th>Planung</th><th>min</th><th>l</th><th>kg</th></tr></thead><tbody>`+
+  [['Taxi','',s.taxi],['Trip',s.ft,trip],[`Contingency ${f(s.cont)} %`,s.ft*s.cont/100,cont],['Alternate',s.alt,alt],['Final Reserve',s.res,res]].map(([n,m,l])=>row([n,m===''?'':f(m),f(l,1),f(l*s.dens,1)])).join('')+
+  row(['Minimum Fuel',f(s.ft*(1+s.cont/100)+s.alt+s.res),f(minF,1),f(minF*s.dens,1)],'sum')+'</tbody>';
+ document.getElementById('fuelU').innerHTML=`<thead><tr><th>Tanks</th><th>links</th><th>rechts</th><th>gesamt l</th></tr></thead><tbody>`+
+  row(['Vor dem Tanken',f(L0,1),f(R0,1),f(on,1)])+row(['Tanken',f(uL,1),f(uR,1),f(uL+uR,1)],'hl')+row(['Nach dem Tanken',f(L0+uL,1),f(R0+uR,1),f(ramp,1)],'sum')+
+  row(['Ausdauer ab Start','','',dur(endur)])+row(['Extra über Minimum','','',dur(Math.max(0,extra))])+
+  row(['Max. Treibstoff bis MTOM','','',f(Math.max(0,Math.min(maxFuelMtom+s.taxi,s.cap)),0)+' l'])+'</tbody>';
+ const wr=([n,m,a])=>row([n,f(m,1),f(a,3),f(m*a,1)]);
+ document.getElementById('wbT').innerHTML=`<thead><tr><th>Position</th><th>Masse kg</th><th>Arm m</th><th>Moment kg·m</th></tr></thead><tbody>`+
+  items.map(wr).join('')+row(['Zero Fuel Mass (ZFM)',f(ZF.m,1),f(ZF.cg,3),f(ZF.M,1)],'sum')+
+  wr(['Treibstoff Rampe '+f(ramp,1)+' l',ramp*s.dens,s.afu])+row(['Rampenmasse',f(RMP.m,1),f(RMP.cg,3),f(RMP.M,1)])+
+  wr(['− Taxi Fuel',-s.taxi*s.dens,s.afu])+row(['Abflugmasse (TOM)',f(TO.m,1),f(TO.cg,3),f(TO.M,1)],'sum hl')+
+  wr(['− Trip Fuel',-trip*s.dens,s.afu])+row(['Landemasse (LM)',f(LD.m,1),f(LD.cg,3),f(LD.M,1)],'sum')+'</tbody>';
+ document.getElementById('altT').innerHTML=`<thead><tr><th>Höhen</th><th>ft</th><th>m</th></tr></thead><tbody>`+
+  row(['Platzhöhe',f(s.elev),f(s.elev*0.3048)])+row(['Druckhöhe',f(pa),f(pa*0.3048)])+row(['Dichtehöhe',f(da),f(da*0.3048)],'hl')+
+  row([`ISA-Temperatur ${f(isa,1)} °C · Abweichung`,`ISA ${(s.oat-isa>=0?'+':'')+f(s.oat-isa,1)}`,'°C'])+'</tbody>';
+ const wc=(r,w)=>`<div><div class="big num">${w.h>=0?'↓ '+f(w.h,1):'↑ '+f(-w.h,1)} kt</div><div>${w.h>=0?'Gegenwind':'Rückenwind'} Piste ${String(r).padStart(2,'0')}, Seitenwind ${f(Math.abs(w.x),1)} kt von ${w.x>=0?'rechts':'links'}</div></div>`;
+ document.getElementById('wind').innerHTML=windSvg(hdg,s.wd)+`<div style="display:grid;gap:10px">${wc(s.rwy,w1)}${wc(recip,w2)}</div>`;
+ draw();
+}
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:NaN};
+function windSvg(h,w){
+ return `<svg viewBox="-75 -75 150 150" aria-label="Piste und Windrichtung"><circle r="70" fill="var(--tint)" stroke="var(--line)"/>
+ ${['N','O','S','W'].map((t,i)=>`<text x="${Math.sin(i*Math.PI/2)*60}" y="${-Math.cos(i*Math.PI/2)*60+4}" text-anchor="middle" font-size="11" fill="var(--mute)">${t}</text>`).join('')}
+ <g transform="rotate(${h})"><rect x="-7" y="-48" width="14" height="96" fill="var(--band)"/><line x1="0" y1="-40" x2="0" y2="40" stroke="#fff" stroke-dasharray="6 5"/></g>
+ <g transform="rotate(${w})"><line x1="0" y1="-70" x2="0" y2="-20" stroke="var(--acc)" stroke-width="4"/><path d="M-8,-30 L0,-14 L8,-30Z" fill="var(--acc)"/></g></svg>`;
+}
+const draw=()=>document.querySelectorAll('svg.env').forEach(sv=>{if(sv.clientWidth)drawOne(sv)});
+function drawOne(svg){
+ if(!R.ZF)return;
+ const W=svg.clientWidth||600,H=svg.clientHeight||360,p={l:52,r:14,t:14,b:40};
+ const pts=[...(R.envOk?R.env:[]),[R.TO.M,R.TO.m],[R.LD.M,R.LD.m],[R.ZF.M,R.ZF.m]];
+ let x0=Math.min(...pts.map(q=>q[0])),x1=Math.max(...pts.map(q=>q[0])),y0=Math.min(...pts.map(q=>q[1])),y1=Math.max(...pts.map(q=>q[1]));
+ const dx=(x1-x0)*0.06||50,dy=(y1-y0)*0.08||50;x0-=dx;x1+=dx;y0-=dy;y1+=dy;
+ const X=v=>p.l+(v-x0)/(x1-x0)*(W-p.l-p.r),Y=v=>H-p.b-(v-y0)/(y1-y0)*(H-p.t-p.b);
+ const step=(a,b,n)=>{const r=(b-a)/n,m=10**Math.floor(Math.log10(r)),s=[1,2,5,10].map(k=>k*m).find(k=>k>=r);const o=[];for(let v=Math.ceil(a/s)*s;v<=b;v+=s)o.push(v);return o};
+ let g='';
+ step(y0,y1,6).forEach(v=>g+=`<line x1="${p.l}" x2="${W-p.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${p.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${f(v)}</text>`);
+ step(x0,x1,Math.max(3,Math.floor(W/90))).forEach(v=>g+=`<text x="${X(v)}" y="${H-p.b+16}" text-anchor="middle" font-size="12" fill="var(--mute)">${f(v)}</text>`);
+ g+=`<text x="${(p.l+W-p.r)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">Moment kg·m</text><text x="12" y="${p.t+6}" font-size="12" fill="var(--mute)" transform="rotate(-90 12 ${p.t+6})" text-anchor="end">Masse kg</text>`;
+ if(R.envOk)g+=`<polygon points="${R.env.map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="var(--tint)" fill-opacity=".8" stroke="var(--blue)" stroke-width="2"/>`;
+ g+=`<line x1="${p.l}" x2="${W-p.r}" y1="${Y(S.mtom)}" y2="${Y(S.mtom)}" stroke="var(--bad)" stroke-dasharray="5 4"/><text x="${W-p.r-4}" y="${Y(S.mtom)-5}" text-anchor="end" font-size="12" fill="var(--bad)">MTOM</text>`;
+ g+=`<line x1="${X(R.TO.M)}" y1="${Y(R.TO.m)}" x2="${X(R.LD.M)}" y2="${Y(R.LD.m)}" stroke="var(--acc)" stroke-width="3"/>`;
+ [['TOM',R.TO,'var(--acc)'],['LM',R.LD,'var(--acc)'],['ZFM',R.ZF,'var(--blue)']].forEach(([n,q,c],i)=>{
+  g+=`<circle cx="${X(q.M)}" cy="${Y(q.m)}" r="6" fill="${c}" stroke="var(--card)" stroke-width="2"/><text x="${X(q.M)+(i===2||X(q.M)>W-130?-10:10)}" y="${Y(q.m)+(i===1?16:i===2?16:-6)}" text-anchor="${i===2||X(q.M)>W-130?'end':'start'}" font-size="14" font-weight="600" fill="${c}">${n} ${f(q.m)} kg</text>`});
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);document.querySelectorAll('svg.env').forEach(sv=>ro.observe(sv));
+
+
+const route=()=>{const h=location.hash.slice(1),v=['treibstoff','wb','platz','einstellungen'].includes(h)?h:'planung';
+ document.querySelector('main').hidden=v!=='planung';document.getElementById('einstellungen').hidden=v!=='einstellungen';document.getElementById('treibstoff').hidden=v!=='treibstoff';document.getElementById('wb').hidden=v!=='wb';document.getElementById('platz').hidden=v!=='platz';
+ document.querySelectorAll('#nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='planung')requestAnimationFrame(draw)};
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();
+calc();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
